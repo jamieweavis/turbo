@@ -115,6 +115,13 @@ struct MediaKeysPane: View {
                          : "Other music apps keep running but don't get the keys.")
                 }
 
+                if settings.config.target == .lastActive {
+                    Toggle(isOn: $settings.config.browsers) {
+                        Text("Include browsers")
+                        Text("When a browser played last, like YouTube, the keys go to it through macOS.")
+                    }
+                }
+
                 Picker(selection: $settings.config.player) {
                     ForEach(settings.players, id: \.bundleId) { player in
                         Label {
@@ -194,7 +201,8 @@ struct MediaKeysPane: View {
                   systemImage: "exclamationmark.triangle.fill")
                 .foregroundStyle(.yellow)
         } else {
-            Text("Play/pause, next and previous go to Spotify, Music or VLC instead of whatever macOS picks. AirPods and Control Center keep macOS's own behaviour.")
+            let browsers = settings.config.target == .lastActive && settings.config.browsers
+            Text("Play/pause, next and previous go to Spotify, Music or VLC\(browsers ? " (or the browser you played last)" : "") instead of whatever macOS picks. AirPods and Control Center keep macOS's own behaviour.")
         }
     }
 }

@@ -16,7 +16,7 @@ use objc2_core_foundation::{CFRetained, CFString};
 
 use crate::error::CoreError;
 
-type AudioObjectId = u32;
+pub(crate) type AudioObjectId = u32;
 type OsStatus = i32;
 
 #[repr(C)]
@@ -105,6 +105,12 @@ const MUTE: u32 = fourcc(b"mute");
 /// `kAudioHardwareServiceDeviceProperty_VirtualMainVolume`: one volume for every channel,
 /// which coreaudiod answers for plain `AudioObject` calls.
 const VIRTUAL_MAIN_VOLUME: u32 = fourcc(b"vmvc");
+/// `kAudioHardwarePropertyProcessObjectList`: every process using Core Audio.
+const PROCESSES: u32 = fourcc(b"prs#");
+/// `kAudioProcessPropertyBundleID`.
+const PROCESS_BUNDLE_ID: u32 = fourcc(b"pbid");
+/// `kAudioProcessPropertyIsRunningOutput`: the process is playing sound.
+const PROCESS_PLAYING: u32 = fourcc(b"piro");
 
 const TRANSPORT_BUILT_IN: u32 = fourcc(b"bltn");
 const TRANSPORT_BLUETOOTH: u32 = fourcc(b"blue");
@@ -258,7 +264,12 @@ fn get_string(object: AudioObjectId, selector: u32) -> Option<String> {
 }
 
 fn device_ids() -> Vec<AudioObjectId> {
-    let address = address(DEVICES, SCOPE_GLOBAL);
+    object_list(DEVICES)
+}
+
+/// A list of objects the system object holds, such as its devices.
+fn object_list(selector: u32) -> Vec<AudioObjectId> {
+    let address = address(selector, SCOPE_GLOBAL);
     let size = data_size(SYSTEM_OBJECT, address);
     let mut ids = vec![0 as AudioObjectId; size as usize / size_of::<AudioObjectId>()];
     let mut size = (ids.len() * size_of::<AudioObjectId>()) as u32;
@@ -278,6 +289,20 @@ fn device_ids() -> Vec<AudioObjectId> {
     }
     ids.truncate(size as usize / size_of::<AudioObjectId>());
     ids
+}
+
+/// The processes using Core Audio, with their bundle ids (helper processes have their own).
+/// About 3 ms for a typical list, once Core Audio is up in this process.
+pub(crate) fn processes() -> Vec<(AudioObjectId, String)> {
+    object_list(PROCESSES)
+        .into_iter()
+        .filter_map(|id| Some((id, get_string(id, PROCESS_BUNDLE_ID)?)))
+        .collect()
+}
+
+/// Whether a process from `processes` is playing sound.
+pub(crate) fn is_playing(process: AudioObjectId) -> bool {
+    get::<u32>(process, address(PROCESS_PLAYING, SCOPE_GLOBAL)).is_some_and(|playing| playing != 0)
 }
 
 fn symbol(transport: u32, direction: Direction) -> &'static str {

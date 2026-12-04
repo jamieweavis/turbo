@@ -552,6 +552,9 @@ pub struct MediaKeysConfig {
     pub player: String,
     /// What a key does when the player it would go to isn't running.
     pub when_not_running: WhenNotRunning,
+    /// With `MediaTarget::LastActive`: when a browser played sound last (YouTube, …), the
+    /// keys go to macOS, which hands them to the page.
+    pub browsers: bool,
 }
 
 impl Default for MediaKeysConfig {
@@ -561,6 +564,7 @@ impl Default for MediaKeysConfig {
             target: MediaTarget::LastActive,
             player: "com.spotify.client".into(),
             when_not_running: WhenNotRunning::Launch,
+            browsers: true,
         }
     }
 }
@@ -1461,6 +1465,7 @@ mod tests {
                 target: MediaTarget::Fixed,
                 player: "com.apple.Music".into(),
                 when_not_running: WhenNotRunning::PassThrough,
+                browsers: false,
             },
             ..Config::default()
         };

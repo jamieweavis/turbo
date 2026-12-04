@@ -5,6 +5,8 @@
 //! - `players`: the supported apps and sending them commands as Apple Events (needs
 //!   Automation consent per app, which macOS asks for the first time).
 //! - `now_playing`: tracks the last player used, from the players' own broadcasts.
+//! - `browsers`: whether a browser is playing sound, so a key can be left to macOS, which
+//!   hands it to the page (YouTube and the like).
 //!
 //! Commands are sent on one worker thread, so a slow app, a launch or the Automation prompt
 //! never holds up the tap or the main thread.
@@ -12,6 +14,7 @@
 //! Headphone buttons and Control Center's Now Playing don't pass through event taps, so
 //! they keep macOS's own routing.
 
+mod browsers;
 mod now_playing;
 mod players;
 mod tap;
@@ -82,7 +85,7 @@ enum Route {
 
 impl MediaKeys {
     pub fn new(config: MediaKeysConfig) -> Self {
-        now_playing::listen(config.enabled);
+        listen(&config);
         let shared = Arc::new(Shared {
             config: Mutex::new(config),
             jobs: Mutex::new(None),
@@ -94,7 +97,7 @@ impl MediaKeys {
     }
 
     pub fn set_config(&self, config: MediaKeysConfig) -> Result<(), CoreError> {
-        now_playing::listen(config.enabled);
+        listen(&config);
         *self.shared.config.lock() = config;
         self.tap.refresh()
     }
@@ -161,6 +164,13 @@ impl Drop for MediaKeys {
 impl Shared {
     fn route(&self, from_key: bool) -> Route {
         let config = self.config.lock().clone();
+        // A browser playing now is the last active player (see `browsers`).
+        if from_key
+            && follows_browsers(&config)
+            && let Some(browser) = browsers::playing()
+        {
+            now_playing::mark_active(browser.bundle_id);
+        }
         route(
             &config,
             now_playing::last_active(),
@@ -205,6 +215,19 @@ impl Shared {
     }
 }
 
+/// Tracks what plays only while something reads it.
+fn listen(config: &MediaKeysConfig) {
+    now_playing::listen(config.enabled);
+    if follows_browsers(config) {
+        browsers::warm_up();
+    }
+}
+
+/// Whether a key may go to a browser that played last.
+fn follows_browsers(config: &MediaKeysConfig) -> bool {
+    config.enabled && config.browsers && config.target == MediaTarget::LastActive
+}
+
 /// Decides where a press goes. `installed` and `running` take bundle ids; `installed` is
 /// only asked when the chosen player isn't running, since it's the slower check.
 fn route(
@@ -214,6 +237,16 @@ fn route(
     installed: impl Fn(&str) -> bool,
     running: impl Fn(&str) -> bool,
 ) -> Route {
+    // A browser that played last gets the key through macOS. Launcher commands can't be
+    // handed over that way, so they stay with the music apps.
+    if from_key
+        && follows_browsers(config)
+        && last_active
+            .and_then(browsers::browser)
+            .is_some_and(|browser| running(browser.bundle_id))
+    {
+        return Route::PassThrough;
+    }
     let chosen = players::player(&config.player);
     let running_player = |id: Option<&str>| {
         id.and_then(players::player)
@@ -280,7 +313,7 @@ fn run(job: &Job) {
     match players::send(player, job.command) {
         Ok(()) => {
             log::debug!("sent {:?} to {}", job.command, player.name);
-            now_playing::mark_active(player);
+            now_playing::mark_active(player.bundle_id);
         }
         Err(error) => log::warn!("{error}"),
     }
@@ -328,6 +361,7 @@ mod tests {
     const SPOTIFY: &str = "com.spotify.client";
     const MUSIC: &str = "com.apple.Music";
     const VLC: &str = "org.videolan.vlc";
+    const CHROME: &str = "com.google.Chrome";
 
     fn config(target: MediaTarget, player: &str, when: WhenNotRunning) -> MediaKeysConfig {
         MediaKeysConfig {
@@ -335,6 +369,7 @@ mod tests {
             target,
             player: player.into(),
             when_not_running: when,
+            browsers: true,
         }
     }
 
@@ -448,5 +483,55 @@ mod tests {
             in_list(&[MUSIC]),
         );
         assert_eq!(id(r), Some((MUSIC, false)));
+    }
+
+    #[test]
+    fn browser_played_last_leaves_the_key_to_macos() {
+        let c = config(MediaTarget::LastActive, SPOTIFY, WhenNotRunning::Launch);
+        let all = [SPOTIFY];
+        let r = route(
+            &c,
+            Some(CHROME),
+            true,
+            in_list(&all),
+            in_list(&[SPOTIFY, CHROME]),
+        );
+        assert_eq!(r, Route::PassThrough);
+        // Once it quits, the music apps take over.
+        let r = route(&c, Some(CHROME), true, in_list(&all), in_list(&[SPOTIFY]));
+        assert_eq!(id(r), Some((SPOTIFY, false)));
+        // Launcher commands stay with the music apps.
+        let r = route(
+            &c,
+            Some(CHROME),
+            false,
+            in_list(&all),
+            in_list(&[SPOTIFY, CHROME]),
+        );
+        assert_eq!(id(r), Some((SPOTIFY, false)));
+    }
+
+    #[test]
+    fn browsers_off_or_fixed_keep_keys_with_music_apps() {
+        let running = [SPOTIFY, CHROME];
+        let mut off = config(MediaTarget::LastActive, SPOTIFY, WhenNotRunning::Launch);
+        off.browsers = false;
+        let r = route(
+            &off,
+            Some(CHROME),
+            true,
+            in_list(&running),
+            in_list(&running),
+        );
+        assert_eq!(id(r), Some((SPOTIFY, false)));
+        let fixed = config(MediaTarget::Fixed, SPOTIFY, WhenNotRunning::Launch);
+        let r = route(
+            &fixed,
+            Some(CHROME),
+            true,
+            in_list(&running),
+            in_list(&running),
+        );
+        assert_eq!(id(r), Some((SPOTIFY, false)));
     }
 }

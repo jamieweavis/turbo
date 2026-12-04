@@ -18,7 +18,7 @@
 //! from here, but implemented in their own modules.
 
 mod apps;
-mod audio;
+pub(crate) mod audio;
 mod calc;
 mod extensions;
 pub(crate) mod favourites;

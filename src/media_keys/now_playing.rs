@@ -1,4 +1,5 @@
-//! Which supported player was used last, for `MediaTarget::LastActive`.
+//! Which supported player was used last, for `MediaTarget::LastActive`. Browsers are
+//! recorded here too, by `browsers`.
 //!
 //! Spotify and Music broadcast a distributed notification whenever playback starts, pauses
 //! or changes track. Listening needs no permission and asks nothing of the apps, so it's
@@ -17,7 +18,7 @@ use objc2_core_foundation::{
 use objc2_foundation::{NSDictionary, NSString};
 use parking_lot::Mutex;
 
-use super::players::{PLAYERS, Player};
+use super::players::PLAYERS;
 
 /// One per process: the notification callback is a C function with no state of its own,
 /// and its observer token is this static's address.
@@ -28,11 +29,12 @@ pub(crate) fn last_active() -> Option<&'static str> {
     *LAST_ACTIVE.lock()
 }
 
-pub(crate) fn mark_active(player: &Player) {
+/// Records the player (or browser, see `browsers`) used last, by bundle id.
+pub(crate) fn mark_active(bundle_id: &'static str) {
     let mut last = LAST_ACTIVE.lock();
-    if *last != Some(player.bundle_id) {
-        log::debug!("{} is the last active player", player.name);
-        *last = Some(player.bundle_id);
+    if *last != Some(bundle_id) {
+        log::debug!("{bundle_id} is the last active player");
+        *last = Some(bundle_id);
     }
 }
 
@@ -102,7 +104,7 @@ unsafe extern "C-unwind" fn on_notification(
                 .as_ref()
         };
         if counts_as_active(info.and_then(player_state).as_deref()) {
-            mark_active(player);
+            mark_active(player.bundle_id);
         }
     }));
 }
