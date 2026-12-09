@@ -99,6 +99,11 @@ fn is_ours(src: Option<i64>, dst: Option<i64>) -> bool {
 /// Remaps `source` to the Hyper key code, or with `None` removes the remapping.
 /// Mappings set by anyone else are kept.
 pub(super) fn apply(source: Option<HyperKeySource>) -> Result<(), CoreError> {
+    // The mapping is system-wide and shared with the running app: a unit test that removed
+    // it would turn a live Hyper key back into Caps Lock while the app's tap kept running.
+    if cfg!(test) {
+        return Ok(());
+    }
     let client = Client::new()?;
     let key = CFString::from_static_str(USER_KEY_MAPPING);
     let src_key = CFString::from_static_str(MAPPING_SRC);

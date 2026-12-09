@@ -115,7 +115,8 @@ impl Drop for HyperKey {
 mod tests {
     use super::*;
 
-    /// Never starts the tap, so it leaves the real keyboard alone.
+    /// Never starts the tap, and `remap::apply` is a no-op under test, so it leaves the
+    /// real keyboard (and a running Turbo's Hyper key) alone.
     #[test]
     fn nothing_runs_until_started() {
         let config = HyperKeyConfig {
