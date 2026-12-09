@@ -111,7 +111,8 @@ action = "Back"
 ```
 
 > [!TIP]
-> Add to your dotfiles to sync your Turbo configuration across machines
+> Add to your dotfiles to sync your Turbo configuration across machines. For a full example, see
+> [my own config](https://github.com/jamieweavis/dotfiles/blob/main/.config/turbo/config.toml).
 
 ## Launcher Features
 
