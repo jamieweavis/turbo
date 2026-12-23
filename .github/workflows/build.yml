@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # A trial run: signs and notarizes main as it is, and keeps the dmg as an artifact instead of releasing it.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -106,7 +108,7 @@ jobs:
 
   package:
     needs: release
-    if: ${{ needs.release.outputs.created == 'true' }}
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || needs.release.outputs.created == 'true') }}
     runs-on: macos-26
     steps:
       - name: Checkout
@@ -143,6 +145,8 @@ jobs:
 
   sign:
     needs: [release, package]
+    # Without a status check here, a trial run would skip this because it skips `release`.
+    if: ${{ !cancelled() && needs.package.result == 'success' }}
     runs-on: macos-26
     timeout-minutes: 60
     # Holds the signing secrets, and only lets main use them.
@@ -172,7 +176,16 @@ jobs:
           APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
         run: scripts/sign-release.sh
 
+      - name: Keep trial dmg
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: trial-dmg
+          path: build/*.dmg
+          retention-days: 7
+
       - name: Upload to release
+        if: ${{ needs.release.outputs.created == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
@@ -181,6 +194,7 @@ jobs:
 
   publish:
     needs: [release, sign]
+    if: ${{ needs.release.outputs.created == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
