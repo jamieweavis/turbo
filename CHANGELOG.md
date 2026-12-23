@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.11](https://github.com/jamieweavis/turbo/compare/v0.1.10...v0.1.11) - 2026-12-23
+
+### Fixed
+
+- sign and notarize releases, so Accessibility access survives upgrades
+
+### Other
+
+- allow a trial signing run without a release
+
 ## [0.1.10](https://github.com/jamieweavis/turbo/compare/v0.1.9...v0.1.10) - 2026-12-09
 
 ### Added
