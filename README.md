@@ -79,16 +79,10 @@ Each app has its own updater, its own settings and its own slice of memory; Turb
 > [!IMPORTANT]
 > Requires macOS 26 or later
 
-> [!WARNING]
-> macOS blocks Turbo the first time you open it, because the app isn't notarised by Apple.
-> Steps 2 and 3 below get you past it, and are only needed once
-
 1. Download the `.dmg` from the [latest release](https://github.com/jamieweavis/turbo/releases/latest)
    and drag Turbo to Applications.
-2. Open Turbo, and dismiss the macOS warning with **Done** (not Move to Bin).
-3. Go to **System Settings → Privacy & Security**, scroll down to the **Security** section and click
-   **Open Anyway** next to the message about Turbo, then confirm with your password or Touch ID.
-4. Grant Accessibility access when asked. Media Keys also asks, once per music app, to control it.
+2. Open Turbo, and click **Open** if macOS asks whether you're sure. Turbo is signed and notarised by Apple.
+3. Grant Accessibility access when asked. Media Keys also asks, once per music app, to control it.
 
 ## Config file
 
