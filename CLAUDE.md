@@ -26,6 +26,9 @@ just icon             # Resources/AppIcon.svg → AppIcon.icns + .github/icon.pn
   run them with `cargo test <name> -- --ignored --nocapture`.
 - The app is signed with the "Apple Development" identity by default so macOS keeps the Accessibility
   grant across rebuilds. `TURBO_SIGN_IDENTITY="-"` signs ad hoc (what CI does).
+- Releases are signed with Developer ID and notarized by `scripts/sign-release.sh`, in a CI job of its own:
+  the secrets live in the `release` GitHub environment, limited to `main`. Every release must keep the same
+  team and bundle id, or users lose their Accessibility grant when they upgrade.
 - `.cargo/config.toml` sets `MACOSX_DEPLOYMENT_TARGET=26.0` so bundled C code (SQLite) matches the app.
 
 ## Architecture

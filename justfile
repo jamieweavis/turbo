@@ -68,12 +68,7 @@ icon:
 dmg: app
     #!/usr/bin/env bash
     set -euo pipefail
-    dmg="build/Turbo-$({{just_executable()}} version)-macos-arm64.dmg"
-    rm -rf build/dmg
-    mkdir -p build/dmg
-    cp -R {{app}} build/dmg/
-    ln -s /Applications build/dmg/Applications
-    hdiutil create -volname Turbo -srcfolder build/dmg -format UDZO -ov "$dmg"
+    dmg="$(scripts/dmg.sh {{app}})"
     (cd build && shasum -a 256 "$(basename "$dmg")" > "$(basename "$dmg").sha256")
 
 # Print the app's version (the workspace version, which release-plz bumps)
