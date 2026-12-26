@@ -112,7 +112,7 @@ action = "Back"
 
 ### Launcher
 
-Fuzzy-search your apps, ranked by how often you use them, with per-app hotkeys and aliases. Type maths straight into the palette, with unit and currency conversion, or run system actions like Lock Screen, Sleep and Empty Trash, open any System Settings pane and check your webcam with Camera Preview.
+Fuzzy-search your apps, ranked by how often you use them, with per-app hotkeys and aliases. Type maths straight into the palette, with unit and currency conversion, or run system actions like Lock Screen, Sleep and Empty Trash, open any System Settings pane and check your webcam with Camera Preview. Your last search stays ready to repeat with ↩ for 90 seconds after you close it, or as long as you choose.
 
 <p align="center"><img src=".github/screenshots/launcher.png" alt="Launcher settings"></p>
 

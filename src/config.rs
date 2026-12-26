@@ -39,6 +39,10 @@ pub struct LauncherConfig {
     pub action_hotkeys: Vec<ActionHotkey>,
     /// Show a calculator / unit / currency result when the query is an expression.
     pub calculator: bool,
+    /// Seconds after the palette closes before it forgets the last search and opens empty.
+    /// 0 forgets it straight away; `None` keeps it until it's replaced.
+    #[serde(with = "cleared")]
+    pub clear_after_seconds: Option<u32>,
     /// Off leaves quicklinks out of search, keeping them for when it's back on.
     pub quicklinks_enabled: bool,
     pub quicklinks: Vec<Quicklink>,
@@ -72,6 +76,7 @@ impl Default for LauncherConfig {
             app_hotkeys: Vec::new(),
             action_hotkeys: Vec::new(),
             calculator: true,
+            clear_after_seconds: Some(90),
             quicklinks_enabled: true,
             quicklinks: default_quicklinks(),
             commands_enabled: true,
@@ -1302,6 +1307,7 @@ mod tests {
         let mut config = Config::default();
         config.launcher.hotkey = None;
         config.launcher.clipboard.hotkey = None;
+        config.launcher.clear_after_seconds = None;
         config.mouse.scroll_modifiers.zoom = None;
         store.save(&config).unwrap();
         assert_eq!(store.load().unwrap(), config);

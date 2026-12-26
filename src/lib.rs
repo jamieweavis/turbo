@@ -611,9 +611,18 @@ impl Core {
     }
 
     /// Tells the core whether the palette is showing, so snippet keywords typed into it
-    /// don't expand. Call on every show and hide.
+    /// don't expand and the last search can expire. Call on every show and hide.
     pub fn set_palette_visible(&self, visible: bool) {
         self.snippets.set_palette_visible(visible);
+        if !visible {
+            self.launcher.palette_closed();
+        }
+    }
+
+    /// Whether the palette has been closed for long enough (`clear_after_seconds`) that it
+    /// should open empty rather than with the last search.
+    pub fn last_search_expired(&self) -> bool {
+        self.launcher.last_search_expired()
     }
 
     /// Clipboard history: pinned first, then newest; `query` filters by text.

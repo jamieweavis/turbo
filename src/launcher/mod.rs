@@ -508,11 +508,24 @@ pub(crate) struct Launcher {
     observer: Mutex<Option<Arc<dyn LauncherObserver>>>,
     watcher: Mutex<Option<apps::Watcher>>,
     config: RwLock<Arc<LauncherConfig>>,
+    /// When the palette last closed. Wall-clock time, because `Instant` stops while the Mac
+    /// sleeps and would call last night's search recent.
+    palette_closed: Mutex<Option<SystemTime>>,
     prefs: RwLock<Arc<Prefs>>,
     calculator: Calculator,
     windows: Arc<WindowManager>,
     keep_awake: Arc<KeepAwake>,
     media: Arc<MediaKeys>,
+}
+
+/// Whether a palette closed at `closed` should open empty at `now`. A clock set back since
+/// then can't say how long it's been, so that counts as long enough.
+fn search_expired(closed: Option<SystemTime>, now: SystemTime, after: Option<u32>) -> bool {
+    let (Some(closed), Some(after)) = (closed, after) else {
+        return false;
+    };
+    now.duration_since(closed)
+        .map_or(true, |idle| idle >= Duration::from_secs(after.into()))
 }
 
 /// How long a shortcut list is trusted before opening the palette refreshes it.
@@ -809,6 +822,7 @@ impl Launcher {
             watcher: Mutex::new(None),
             prefs: RwLock::new(Arc::new(Prefs::new(&config))),
             config: RwLock::new(Arc::new(config)),
+            palette_closed: Mutex::new(None),
             calculator: Calculator::new(data_dir),
             windows,
             keep_awake,
@@ -849,6 +863,17 @@ impl Launcher {
             })
             .expect("failed to spawn the app index thread");
         launcher
+    }
+
+    /// Starts the clock for `last_search_expired`.
+    pub fn palette_closed(&self) {
+        *self.palette_closed.lock() = Some(SystemTime::now());
+    }
+
+    /// Whether the palette has been closed for `clear_after_seconds`.
+    pub fn last_search_expired(&self) -> bool {
+        let after = self.config.read().clear_after_seconds;
+        search_expired(*self.palette_closed.lock(), SystemTime::now(), after)
     }
 
     pub fn set_observer(&self, observer: Option<Arc<dyn LauncherObserver>>) {
@@ -1505,6 +1530,21 @@ mod tests {
         "Notes",
         "Visual Studio Code",
     ];
+
+    #[test]
+    fn last_search_expires_after_the_set_time() {
+        let closed = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000);
+        let later = |seconds| closed + Duration::from_secs(seconds);
+        assert!(!search_expired(Some(closed), later(89), Some(90)));
+        assert!(search_expired(Some(closed), later(90), Some(90)));
+        assert!(search_expired(Some(closed), later(86_400), Some(90)));
+        // Straight away, never, and not closed yet.
+        assert!(search_expired(Some(closed), closed, Some(0)));
+        assert!(!search_expired(Some(closed), later(86_400), None));
+        assert!(!search_expired(None, closed, Some(0)));
+        // The clock went back.
+        assert!(search_expired(Some(later(60)), closed, Some(90)));
+    }
 
     #[test]
     fn ranks_by_match_quality_without_history() {

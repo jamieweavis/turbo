@@ -33,7 +33,7 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
         model.onClose = { [weak self] in self?.hide() }
         model.onReopen = { [weak self] in
             guard let self else { return }
-            self.show(mode: self.model.mode)
+            self.show(mode: self.model.mode, keepingSearch: true)
         }
         model.onQuickLook = { [weak self] url in self?.toggleQuickLook(url) }
         model.onShowSettings = { [weak self] in self?.showSettings() }
@@ -55,14 +55,15 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
     }
 
     /// Search mode keeps the last query, selected, like Spotlight: typing replaces it, and ⏎
-    /// repeats the last search. Clipboard history and file search start empty.
-    func show(mode: PaletteMode = .search) {
+    /// repeats the last search. Once it's been closed for a while (the core says when) search
+    /// starts empty, unless `keepingSearch`. Clipboard history and file search always do.
+    func show(mode: PaletteMode = .search, keepingSearch: Bool = false) {
         if panel.isVisible {
             if model.mode != mode { model.enter(mode) }
             panel.makeKeyAndOrderFront(nil)
             return
         }
-        model.prepareForShow(mode: mode)
+        model.prepareForShow(mode: mode, keepingSearch: keepingSearch)
         let screen = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main
         if let visible = screen?.visibleFrame {
             top = visible.maxY - (visible.height * 0.22).rounded()
@@ -593,8 +594,8 @@ final class PaletteModel {
 
     // MARK: Showing and modes
 
-    func prepareForShow(mode: PaletteMode) {
-        if mode == self.mode, mode == .search {
+    func prepareForShow(mode: PaletteMode, keepingSearch: Bool) {
+        if mode == self.mode, mode == .search, keepingSearch || !core.lastSearchExpired() {
             refresh()
         } else {
             enter(mode)

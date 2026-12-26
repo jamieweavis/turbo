@@ -44,6 +44,16 @@ struct LauncherPane: View {
                     Toggle("Show calculator and conversion results", isOn: $settings.config.calculator)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .help("Type maths, units or currencies, like “12% of 80” or “5 km in miles”. Press ↩ to copy the answer.")
+                    Divider()
+                    LabeledContent("Clear last search") {
+                        Picker("Clear last search", selection: $settings.config.clearAfterSeconds) {
+                            ForEach(clearDelays, id: \.self) { Text(Self.clearTitle($0)).tag(Optional($0)) }
+                            Text("Never").tag(UInt32?.none)
+                        }
+                        .labelsHidden()
+                        .fixedSize()
+                    }
+                    .help("How long the launcher keeps your last search after closing, ready to repeat with ↩.")
                 }
                 .padding(6)
             }
@@ -133,6 +143,19 @@ struct LauncherPane: View {
         }
         .padding(20)
         .onAppear { settings.refreshApps() }
+    }
+
+    /// The preset delays, plus the current one if the config file sets something else.
+    private var clearDelays: [UInt32] {
+        var delays: Set<UInt32> = [0, 30, 90, 180, 600]
+        if let current = settings.config.clearAfterSeconds { delays.insert(current) }
+        return delays.sorted()
+    }
+
+    private static func clearTitle(_ seconds: UInt32) -> String {
+        if seconds == 0 { return "Immediately" }
+        // Whole minutes as minutes; 90 stays "90 seconds".
+        return seconds >= 120 && seconds.isMultiple(of: 60) ? "After \(seconds / 60) minutes" : "After \(seconds) seconds"
     }
 
     /// The filtered, sorted rows, each with everything it shows looked up once, so a row's
