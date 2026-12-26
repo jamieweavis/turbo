@@ -165,7 +165,7 @@ fn run_emitter(shared: &Shared) {
 
 /// The display under the pointer, which is the one being scrolled.
 fn pointer_display() -> CGDirectDisplayID {
-    display_under_cursor().unwrap_or_else(|| CGMainDisplayID())
+    display_under_cursor().unwrap_or(CGMainDisplayID())
 }
 
 fn refresh_rate(display: CGDirectDisplayID) -> f64 {
