@@ -4,10 +4,11 @@ import ScreenCaptureKit
 import UniformTypeIdentifiers
 
 /// `just screenshots`: launched with `TURBO_SCREENSHOTS=<dir>`, the app hides every other app,
-/// captures the launcher palette over the desktop to `<dir>/palette.png` and the open menu bar
-/// popover under Turbo's icon (alone in the menu bar) to `<dir>/menubar.png`, then opens Settings and
-/// saves each pane's window to `<dir>/<pane>.png` with `screencapture` (frame and shadow
-/// included), unhides the apps it hid and quits. Capturing needs Screen Recording access.
+/// captures the launcher palette over the desktop to `<dir>/palette.png` and alone, without the
+/// wallpaper, to `<dir>/palette-window.png`, then the open menu bar popover under Turbo's icon
+/// (alone in the menu bar) to `<dir>/menubar.png`, then opens Settings and saves each pane's window
+/// to `<dir>/<pane>.png` with `screencapture` (frame and shadow included), unhides the apps it hid
+/// and quits. Capturing needs Screen Recording access.
 @MainActor
 enum ScreenshotMode {
     static let directory: URL? = ProcessInfo.processInfo.environment["TURBO_SCREENSHOTS"]
@@ -35,6 +36,7 @@ enum ScreenshotMode {
         try? await Task.sleep(for: .seconds(1))
         let region = palette.panelFrame.insetBy(dx: -palettePadding, dy: -palettePadding)
         screencapture(region: region, name: "palette", in: directory)
+        screencapture(["-l", String(palette.panelNumber)], name: "palette-window", in: directory)
         palette.hide()
 
         await captureMenuBar(in: directory)

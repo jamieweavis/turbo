@@ -44,6 +44,9 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
     /// The panel's frame on screen, for `just screenshots`.
     var panelFrame: NSRect { panel.frame }
 
+    /// Identifies the panel to `screencapture`, for `just screenshots`.
+    var panelNumber: Int { panel.windowNumber }
+
     /// For hotkeys: hide if the palette is already up in `mode`, otherwise show it in `mode`
     /// (switching in place if it's up in another mode).
     func toggle(mode: PaletteMode = .search) {

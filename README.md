@@ -236,9 +236,9 @@ default, so macOS keeps the Accessibility grant across rebuilds. Set `TURBO_SIGN
 ad hoc.
 
 `just screenshots` relaunches the app with the demo config in `.github/screenshots/demo-config.toml`,
-hides your other apps, captures the launcher over the desktop, the menu bar popover (under
-Turbo's icon alone) and every settings pane in dark mode to `.github/screenshots/`, then
-unhides the apps and relaunches your usual copy.
+hides your other apps, captures the launcher over the desktop and its window alone
+(`palette-window.png`), the menu bar popover (under Turbo's icon alone) and every settings pane in
+dark mode to `.github/screenshots/`, then unhides the apps and relaunches your usual copy.
 It needs Screen Recording access the first time, and compresses the images if `oxipng` is installed.
 
 ### Project layout

@@ -82,7 +82,7 @@ run: app
     @while [ -n "$(lsappinfo find bundleid={{bundle_id}})" ]; do sleep 0.1; done
     open {{app}}
 
-# Capture the palette, menu bar popover and every settings pane (dark, demo config) to .github/screenshots; needs Screen Recording
+# Capture the palette (over the desktop, and its window alone), menu bar popover and every settings pane (dark, demo config) to .github/screenshots; needs Screen Recording
 screenshots: app
     #!/usr/bin/env bash
     set -euo pipefail
@@ -122,9 +122,10 @@ screenshots: app
         {{app}}
     if [ -n "$previous" ]; then open "$previous"; fi
     count="$(find "$out" -name '*.png' | wc -l | tr -d ' ')"
-    # One per settings pane (the palette shot stands in for General's), plus the menu bar's.
+    # One per settings pane (the palette shot stands in for General's), plus the menu bar's and
+    # the palette window's.
     panes="$(grep -o 'case general.*' shell/Sources/Turbo/Settings.swift | tr ',' '\n' | wc -l | tr -d ' ')"
-    expected=$((panes + 1))
+    expected=$((panes + 2))
     if [ "$count" -ne "$expected" ]; then
         echo "Saved $count of $expected screenshots. Turbo needs Screen Recording access (System Settings ›"
         echo "Privacy & Security); \`just logs-recent 5m\` shows what failed."
