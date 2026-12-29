@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.12](https://github.com/jamieweavis/turbo/compare/v0.1.11...v0.1.12) - 2026-12-29
+
+### Added
+
+- list every permission in the onboarding window
+- clear the launcher's last search after 90 seconds
+
+### Fixed
+
+- drop a closure the new Rust's lint rejects
+
+### Other
+
+- capture the launcher window alone in just screenshots
+- drop the Open Anyway steps now releases are notarized
+
 ## [0.1.11](https://github.com/jamieweavis/turbo/compare/v0.1.10...v0.1.11) - 2026-12-23
 
 ### Fixed
