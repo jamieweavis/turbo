@@ -701,6 +701,9 @@ private struct GeneralPane: View {
                         Text(error).foregroundStyle(.red)
                     }
                 }
+                LabeledContent("Everything Turbo can ask for") {
+                    Button("Manage Permissions…", action: onShowOnboarding)
+                }
             } header: {
                 SectionHeading("Permissions")
             }

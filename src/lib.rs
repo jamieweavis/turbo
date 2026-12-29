@@ -331,8 +331,8 @@ impl Core {
         self.media_keys.access(&bundle_id)
     }
 
-    /// Shows macOS's Automation prompt for a running player if it hasn't been answered.
-    /// Blocks until it is: call it off the main thread.
+    /// Shows macOS's Automation prompt for a player if it hasn't been answered, opening the
+    /// player first if it isn't running. Blocks until it is: call it off the main thread.
     pub fn request_media_player_access(&self, bundle_id: String) -> AutomationAccess {
         self.media_keys.request_access(&bundle_id)
     }

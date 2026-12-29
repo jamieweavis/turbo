@@ -3,6 +3,20 @@ import ApplicationServices
 import Observation
 import os
 
+/// Sections of System Settings → Privacy & Security.
+enum PrivacySettings: String {
+    case accessibility = "Privacy_Accessibility"
+    case automation = "Privacy_Automation"
+    case appManagement = "Privacy_AppBundles"
+    case camera = "Privacy_Camera"
+
+    @MainActor
+    static func open(_ section: PrivacySettings) {
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(section.rawValue)") else { return }
+        NSWorkspace.shared.open(url)
+    }
+}
+
 /// Tracks whether Turbo is trusted for Accessibility, which the event tap,
 /// window management and text expansion all need.
 ///
@@ -29,11 +43,6 @@ final class AccessibilityPermission {
     func request() {
         let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
         isGranted = AXIsProcessTrustedWithOptions(options)
-    }
-
-    func openSystemSettings() {
-        let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
-        NSWorkspace.shared.open(url)
     }
 
     func startWatching() {

@@ -146,12 +146,21 @@ impl MediaKeys {
         })
     }
 
-    /// Shows macOS's Automation prompt for the player if it hasn't been answered (the
-    /// player must be running). Blocks until it's answered: call it off the main thread.
+    /// Shows macOS's Automation prompt for the player if it hasn't been answered, opening
+    /// the player first if needed, as macOS only asks about a running app. Blocks until
+    /// it's answered: call it off the main thread.
     pub fn request_access(&self, bundle_id: &str) -> AutomationAccess {
-        players::player(bundle_id).map_or(AutomationAccess::NotDetermined, |player| {
-            players::automation_access(player, true)
-        })
+        let Some(player) = players::player(bundle_id) else {
+            return AutomationAccess::NotDetermined;
+        };
+        if !running::is_running(player.bundle_id) {
+            log::info!("opening {} to ask for access to it", player.name);
+            if let Err(error) = launch(player) {
+                log::warn!("{error}");
+                return AutomationAccess::NotRunning;
+            }
+        }
+        players::automation_access(player, true)
     }
 }
 

@@ -82,7 +82,8 @@ Each app has its own updater, its own settings and its own slice of memory; Turb
 1. Download the `.dmg` from the [latest release](https://github.com/jamieweavis/turbo/releases/latest)
    and drag Turbo to Applications.
 2. Open Turbo, and click **Open** if macOS asks whether you're sure. Turbo is signed and notarised by Apple.
-3. Grant Accessibility access when asked. Media Keys also asks, once per music app, to control it.
+3. Grant Accessibility access in the window that opens. The other permissions there are optional: controlling
+   your music app (Media Keys), App Management (App Icons) and the camera (Camera Preview).
 
 ## Config file
 

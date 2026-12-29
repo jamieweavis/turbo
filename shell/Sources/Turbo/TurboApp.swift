@@ -87,7 +87,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func showOnboarding() {
         guard let model else { return }
-        let onboarding = self.onboarding ?? OnboardingWindowController(permission: model.accessibility)
+        let onboarding = self.onboarding ?? OnboardingWindowController(model: model)
         self.onboarding = onboarding
         onboarding.show()
     }

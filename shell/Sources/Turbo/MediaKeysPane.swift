@@ -67,7 +67,8 @@ final class MediaKeysSettings {
         }
     }
 
-    /// Shows macOS's Automation prompt, which blocks until answered, so off the main thread.
+    /// Shows macOS's Automation prompt, opening the player first if needed. It blocks until
+    /// answered, so off the main thread.
     func requestAccess() {
         let core = core
         let bundleID = config.player
@@ -181,9 +182,7 @@ struct MediaKeysPane: View {
             Button("Allow…") { settings.requestAccess() }
         case .denied:
             Button("Open System Settings…") {
-                if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation") {
-                    NSWorkspace.shared.open(url)
-                }
+                PrivacySettings.open(.automation)
             }
         case .notRunning:
             Text("macOS asks the first time a key goes to \(player.name).")

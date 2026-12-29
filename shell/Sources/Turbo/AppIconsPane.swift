@@ -27,6 +27,12 @@ final class AppIconsSettings {
         icons.contains { $0.status == .blocked }
     }
 
+    /// Whether macOS lets Turbo change apps. It has no way to ask, so this is only known once
+    /// an icon has gone on.
+    var isAllowed: Bool {
+        !isBlocked && icons.contains { $0.status == .applied }
+    }
+
     /// Has the core look at the folder and the apps again; what it finds arrives in `iconsChanged`.
     func sync() {
         core.syncAppIcons()
@@ -95,9 +101,7 @@ struct AppIconsPane: View {
                 Section {
                     LabeledContent {
                         Button("Open System Settings…") {
-                            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AppBundles") {
-                                NSWorkspace.shared.open(url)
-                            }
+                            PrivacySettings.open(.appManagement)
                         }
                     } label: {
                         Label("macOS stopped Turbo changing an app", systemImage: "exclamationmark.triangle.fill")
